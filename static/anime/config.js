@@ -141,10 +141,30 @@ window.ANIME_CONFIG = {
     showVolume: true,       // 是否显示音量条
     autoplayNext: true,     // 一首播完自动下一首
     tracks: [
-      { title: "樱花前奏（示例旋律）", artist: "内置示例", src: "anime/music/demo-sakura-prelude.mp3" },
-      // { title: "我的歌", artist: "歌手", src: "anime/music/song.mp3" },
-      // { title: "网络直链", artist: "歌手", src: "https://example.com/song.mp3" },
-      // { title: "B站视频", artist: "UP主", bilibili: "BV1xx411c7mD" }
+      { title: "不闻不问", artist: "罗森涛", src: "anime/music/《不闻不问》-罗森涛-“是我的控制欲 表现得太肆意”_音频.mp3" },
+      { title: "空心", artist: "光泽", src: "anime/music/《空心》光泽丨百万级录音棚试听丨【Hi-Res无损】_音频.mp3" },
+      { title: "City Of Stars", artist: "Ryan Gosling, Emma Stone", src: "anime/music/「爱乐之城」City Of Stars 完整版 - Ryan Gosling，Emma Stone【Hi-Res】_音频.mp3" },
+      { title: "简单爱", artist: "周杰伦", src: "anime/music/【4K Hi-Res】简单爱-周杰伦_音频.mp3" },
+      { title: "模特", artist: "李荣浩", src: "anime/music/【李荣浩】模特 (官方版MV)_音频.mp3" },
+      { title: "别问很可怕", artist: "J.Sheon", src: "anime/music/【顶级音质 DSEE HX】J.Sheon-《别问很可怕》R＆B 唉为何你的秘密不删~_音频.mp3" },
+      { title: "不只是场梦", artist: "李玖哲", src: "anime/music/【顶级音质 DSEE】李玖哲-《不只是场梦》方大同作曲编曲 方味十足_音频.mp3" },
+      { title: "爱情废柴", artist: "周杰伦", src: "anime/music/【𝐇𝐢-𝐑𝐞𝐬·无损音质】《爱情废柴》-周杰伦-“曲终人散 你也走散，我承认我是爱情里的废柴”_音频.mp3" },
+      { title: "瘦子", artist: "丁世光", src: "anime/music/【𝐇𝐢-𝐑𝐞𝐬无损音质】_《瘦子》 丁世光_音频.mp3" },
+      { title: "不说", artist: "周公", src: "anime/music/【𝐇𝐢-𝐑𝐞𝐬无损音质】｜《不说》- 周公 -‘你都不懂 就当我没说’_音频.mp3" },
+      { title: "反方向的钟", artist: "周杰伦", src: "anime/music/【𝐇𝐢-𝐑𝐞𝐬无损音质】｜《反方向的钟》- 周杰伦 -‘𝙈𝙑视听’_音频.mp3" },
+      { title: "太阳与地球", artist: "卢广仲", src: "anime/music/【𝐇𝐢-𝐑𝐞𝐬无损音质】｜《太阳与地球》- 卢广仲 -‘最靠近的我们 怎么 绕着 绕着 就错过’_音频.mp3" },
+      { title: "小孩", artist: "罗森涛", src: "anime/music/【𝐇𝐢-𝐑𝐞𝐬无损音质】｜《小孩》- 罗森涛 -‘明知道有的人走不到最后  却还是太依赖’_音频.mp3" },
+      { title: "手写的从前", artist: "周杰伦", src: "anime/music/【𝐇𝐢-𝐑𝐞𝐬无损音质】｜《手写的从前》- 周杰伦 -‘我将你深埋在 心里面’_音频.mp3" },
+      { title: "丑八怪", artist: "薛之谦", src: "anime/music/丑八怪-薛之谦 _ Hi-Res无损音质_音频.mp3" },
+      { title: "慢慢", artist: "张学友", src: "anime/music/在百万豪装录音棚大声听 张学友《慢慢》【Hi-res】_音频.mp3" },
+      { title: "不将就", artist: "李荣浩", src: "anime/music/在百万豪装录音棚大声听 李荣浩《不将就》【Hi-res】_音频.mp3" },
+      { title: "动物世界", artist: "薛之谦", src: "anime/music/在百万豪装录音棚大声听 薛之谦《动物世界》【Hi-res】_音频.mp3" },
+      { title: "演员", artist: "薛之谦", src: "anime/music/在百万豪装录音棚大声听 薛之谦《演员》【Hi-res】_音频.mp3" },
+      { title: "特别的人", artist: "方大同", src: "anime/music/方大同《特别的人》百万豪装录音棚大声听【Hi-res】_音频.mp3" },
+      { title: "输情歌", artist: "J.Sheon", src: "anime/music/日推歌单 _ “饶舌最后还是输情歌”_《输情歌》_ 原唱：J.Sheon_音频.mp3" },
+      { title: "trust me", artist: "未知歌手", src: "anime/music/日推歌单｜《trust me》｜.mp3" },
+      { title: "你走", artist: "松紧先生", src: "anime/music/松紧先生(李宗锦) 你走 MV_音频.mp3" },
+      { title: "老男孩", artist: "筷子兄弟", src: "anime/music/筷子兄弟《老男孩》百万豪装录音棚大声听_音频.mp3" }
     ]
   },
 

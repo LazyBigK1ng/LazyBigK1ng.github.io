@@ -1504,6 +1504,572 @@ html.anime[data-color-mode="dark"] { background-color: #07070f; }
   .anime .subnav-search-input { width: 120px !important; }
 }
 
+/* ---------- 17. 音乐盒 ---------- */
+.anime .anime-music {
+  position: fixed;
+  right: 84px;
+  bottom: 24px;
+  z-index: 86;
+  font-family: var(--a-font);
+  color: var(--a-text);
+}
+.anime .anime-music *,
+.anime .anime-music *::before,
+.anime .anime-music *::after { box-sizing: border-box; }
+.anime .anime-music [hidden] { display: none !important; }
+.anime .anime-music-audio { display: none; }
+
+/* 收起时的小圆按钮 */
+.anime .anime-music-fab {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 52px;
+  height: 52px;
+  padding: 0;
+  border: 1px solid var(--a-line);
+  border-radius: 50%;
+  background: var(--a-glass-strong);
+  color: var(--a-text);
+  box-shadow: var(--a-shadow-soft);
+  -webkit-backdrop-filter: blur(16px) saturate(1.2);
+  backdrop-filter: blur(16px) saturate(1.2);
+  cursor: pointer;
+  transition: transform .25s cubic-bezier(.2,.8,.3,1.3), background .25s, color .25s, box-shadow .25s;
+}
+.anime .anime-music-fab:hover,
+.anime .anime-music-fab:focus-visible {
+  transform: translateY(-3px) scale(1.05);
+  color: #fff;
+  border-color: transparent;
+  background: var(--a-grad);
+  box-shadow: 0 16px 32px -16px rgba(255, 95, 158, .9);
+  outline: none;
+}
+.anime .anime-music-fab-disc {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+}
+.anime .anime-music-fab-disc svg { width: 22px; height: 22px; }
+.anime .anime-music.is-playing .anime-music-fab-disc svg { animation: anime-music-pulse 1.8s ease-in-out infinite; }
+.anime .anime-music-fab-eq {
+  position: absolute;
+  top: 7px;
+  right: 7px;
+  display: none;
+  align-items: flex-end;
+  gap: 2px;
+  height: 11px;
+}
+.anime .anime-music.is-playing .anime-music-fab-eq { display: flex; }
+.anime .anime-music-fab-eq i {
+  display: block;
+  width: 2px;
+  height: 100%;
+  border-radius: 1px;
+  background: var(--a-accent);
+  transform-origin: bottom;
+  animation: anime-music-eq .9s ease-in-out infinite;
+}
+.anime .anime-music-fab-eq i:nth-child(2) { animation-delay: .18s; }
+.anime .anime-music-fab-eq i:nth-child(3) { animation-delay: .36s; }
+.anime .anime-music.is-open .anime-music-fab,
+.anime .anime-music.is-collapsed.is-bili.is-bili-loaded .anime-music-fab { display: none; }
+
+/* 展开的面板 */
+.anime .anime-music-panel {
+  position: absolute;
+  right: 0;
+  bottom: 62px;
+  display: none;
+  width: 320px;
+  max-width: calc(100vw - 20px);
+  padding: 14px;
+  border: 1px solid var(--a-line);
+  border-radius: 20px;
+  background: var(--a-card);
+  box-shadow: var(--a-shadow);
+  -webkit-backdrop-filter: blur(20px) saturate(1.25);
+  backdrop-filter: blur(20px) saturate(1.25);
+  animation: anime-music-pop .28s cubic-bezier(.2,.85,.3,1) both;
+}
+.anime .anime-music.is-open .anime-music-panel { display: block; bottom: 0; }
+
+/* B 站视频最小化为小窗时，保留小窗继续播放 */
+.anime .anime-music.is-collapsed.is-bili.is-bili-loaded .anime-music-panel {
+  display: block;
+  bottom: 0;
+  width: 236px;
+  padding: 10px;
+}
+.anime .anime-music.is-collapsed.is-bili.is-bili-loaded .anime-music-now,
+.anime .anime-music.is-collapsed.is-bili.is-bili-loaded .anime-music-progress,
+.anime .anime-music.is-collapsed.is-bili.is-bili-loaded .anime-music-controls,
+.anime .anime-music.is-collapsed.is-bili.is-bili-loaded .anime-music-playlist,
+.anime .anime-music.is-collapsed.is-bili.is-bili-loaded .anime-music-add-btn { display: none; }
+.anime .anime-music.is-collapsed.is-bili.is-bili-loaded .anime-bili-box { margin-bottom: 0; }
+.anime .anime-music.is-collapsed.is-bili.is-bili-loaded .anime-music-head { margin-bottom: 8px; }
+
+.anime .anime-music-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.anime .anime-music-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  border: 0;
+  background: transparent;
+  padding: 0;
+  color: var(--a-text);
+  font-family: var(--a-display);
+  font-weight: 800;
+  font-size: 15px;
+  cursor: pointer;
+}
+.anime .anime-music-title-icon { color: var(--a-accent); }
+.anime .anime-music-head-actions { display: flex; gap: 6px; }
+
+.anime .anime-music-icon-btn {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 1px solid var(--a-line);
+  border-radius: 10px;
+  background: var(--a-glass);
+  color: var(--a-text-soft);
+  cursor: pointer;
+  transition: transform .2s, background .2s, color .2s, border-color .2s;
+}
+.anime .anime-music-icon-btn:hover {
+  color: #fff;
+  border-color: transparent;
+  background: var(--a-grad);
+  transform: translateY(-1px);
+}
+.anime .anime-music-icon-btn svg { width: 15px; height: 15px; }
+
+/* B 站内嵌播放器 */
+.anime .anime-bili-box {
+  display: none;
+  position: relative;
+  aspect-ratio: 16 / 9;
+  margin-bottom: 12px;
+  overflow: hidden;
+  border: 1px solid var(--a-line);
+  border-radius: 14px;
+  background: #15121f;
+}
+.anime .anime-music.is-bili .anime-bili-box { display: block; }
+.anime .anime-bili-frame {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  background: #000;
+}
+.anime .anime-bili-placeholder {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  padding: 10px;
+  border: 0;
+  cursor: pointer;
+  color: #fff;
+  font-family: var(--a-font);
+  text-align: center;
+  background:
+    radial-gradient(circle at 25% 15%, rgba(251, 114, 153, .45), transparent 58%),
+    linear-gradient(140deg, #2a1d3d, #15121f);
+}
+.anime .anime-bili-placeholder:disabled { cursor: default; }
+.anime .anime-bili-badge {
+  padding: 2px 11px;
+  border-radius: 999px;
+  background: #fb7299;
+  color: #fff;
+  font-weight: 800;
+  font-size: 12px;
+  letter-spacing: .06em;
+  line-height: 1.6;
+}
+.anime .anime-bili-ph-text { font-size: 12px; opacity: .88; line-height: 1.5; }
+.anime .anime-music.is-bili-loaded .anime-bili-placeholder { display: none; }
+.anime .anime-music.is-bili .anime-music-progress { display: none; }
+
+/* 当前曲目 */
+.anime .anime-music-now {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 10px;
+  min-width: 0;
+}
+.anime .anime-music-disc {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex: 0 0 48px;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  color: #fff;
+  background:
+    repeating-radial-gradient(circle at 50% 50%, rgba(255, 255, 255, 0) 0 3px, rgba(255, 255, 255, .13) 3px 4px),
+    linear-gradient(135deg, #ff9ecb, #b58cff 55%, #6fd8ff);
+  box-shadow: 0 10px 22px -12px rgba(160, 80, 200, .85), inset 0 1px 0 rgba(255, 255, 255, .4);
+}
+.anime .anime-music-disc::after {
+  content: "";
+  position: absolute;
+  inset: 4px;
+  border: 1px solid rgba(255, 255, 255, .28);
+  border-radius: 50%;
+  pointer-events: none;
+}
+.anime .anime-music-disc svg { position: relative; z-index: 1; width: 21px; height: 21px; filter: drop-shadow(0 1px 2px rgba(90, 40, 140, .4)); }
+.anime .anime-music.is-playing:not(.is-bili) .anime-music-disc { animation: anime-music-spin 9s linear infinite; }
+.anime .anime-music.is-bili .anime-music-disc {
+  background: linear-gradient(135deg, #fb7299, #ffb3d9 55%, #c9a8ff);
+}
+.anime .anime-music-info { flex: 1 1 auto; min-width: 0; }
+.anime .anime-music-track-title {
+  color: var(--a-text);
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.5;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.anime .anime-music-track-artist {
+  margin-top: 2px;
+  color: var(--a-text-soft);
+  font-size: 12px;
+  line-height: 1.5;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+/* 进度条 / 音量条 */
+.anime .anime-music-progress {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.anime .anime-music-time {
+  flex: 0 0 auto;
+  min-width: 31px;
+  color: var(--a-text-soft);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  line-height: 1;
+}
+.anime .anime-music-seek,
+.anime .anime-music-vol {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 4px;
+  margin: 0;
+  border-radius: 99px;
+  background: rgba(150, 110, 220, .22);
+  outline: none;
+  cursor: pointer;
+}
+.anime .anime-music-seek { flex: 1 1 auto; min-width: 0; }
+.anime .anime-music-vol { flex: 0 0 62px; width: 62px; }
+.anime .anime-music-seek::-webkit-slider-thumb,
+.anime .anime-music-vol::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 12px;
+  height: 12px;
+  border: 2px solid var(--a-accent);
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 2px 6px rgba(160, 80, 200, .35);
+  cursor: pointer;
+}
+.anime .anime-music-seek::-moz-range-thumb,
+.anime .anime-music-vol::-moz-range-thumb {
+  width: 10px;
+  height: 10px;
+  border: 2px solid var(--a-accent);
+  border-radius: 50%;
+  background: #fff;
+  cursor: pointer;
+}
+
+/* 控制按钮 */
+.anime .anime-music-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.anime .anime-music-controls .anime-music-icon-btn { width: 30px; height: 30px; }
+.anime .anime-music-controls .anime-music-icon-btn svg { width: 15px; height: 15px; }
+.anime .anime-music-play,
+.anime .anime-music-controls .anime-music-play {
+  flex: 0 0 38px;
+  width: 38px;
+  height: 38px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--a-grad);
+  color: #fff;
+  box-shadow: 0 10px 20px -12px rgba(255, 95, 158, .9);
+}
+.anime .anime-music-play:hover,
+.anime .anime-music-controls .anime-music-play:hover {
+  color: #fff;
+  background: var(--a-grad);
+  transform: scale(1.06);
+}
+.anime .anime-music-play svg { width: 17px; height: 17px; }
+.anime .anime-music-volume {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-left: auto;
+  min-width: 0;
+}
+.anime .anime-music-controls .anime-music-vol-icon {
+  width: 26px;
+  height: 26px;
+  border-color: transparent;
+  background: transparent;
+}
+.anime .anime-music-controls .anime-music-vol-icon:hover {
+  color: var(--a-accent);
+  background: transparent;
+  transform: none;
+}
+
+/* 播放列表 */
+.anime .anime-music-playlist {
+  padding-top: 10px;
+  border-top: 1px dashed var(--a-line);
+}
+.anime .anime-music.hide-list .anime-music-playlist { display: none; }
+.anime .anime-music-list-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 6px;
+  color: var(--a-text);
+  font-size: 12.5px;
+  font-weight: 700;
+}
+.anime .anime-music-list-count { color: var(--a-text-soft); font-weight: 500; }
+.anime .anime-music-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  max-height: 150px;
+  overflow-y: auto;
+  list-style: none;
+}
+.anime .anime-music-list::-webkit-scrollbar { width: 6px; }
+.anime .anime-music-list::-webkit-scrollbar-thumb {
+  border: 0;
+  border-radius: 99px;
+  background: linear-gradient(180deg, #ffb3d9, #b391ff);
+}
+.anime .anime-music-item {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  border-radius: 10px;
+  transition: background .2s;
+}
+.anime .anime-music-item.is-active {
+  background: linear-gradient(90deg, rgba(255, 150, 200, .2), rgba(160, 120, 255, .1));
+}
+.anime .anime-music-item-main {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--a-text);
+  font-family: var(--a-font);
+  font-size: 12.5px;
+  text-align: left;
+  cursor: pointer;
+}
+.anime .anime-music-item-main:hover { background: rgba(150, 110, 220, .1); }
+.anime .anime-music-badge {
+  flex: 0 0 22px;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 8px;
+  background: var(--a-glass);
+  color: var(--a-accent);
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 1;
+}
+.anime .anime-music-item.is-active .anime-music-badge {
+  color: #fff;
+  background: var(--a-grad);
+}
+.anime .anime-music-item-text {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+.anime .anime-music-item-title {
+  color: var(--a-text);
+  font-weight: 600;
+  line-height: 1.4;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.anime .anime-music-item.is-error .anime-music-item-title { color: var(--a-text-soft); text-decoration: line-through; }
+.anime .anime-music-item-artist {
+  color: var(--a-text-soft);
+  font-size: 10.5px;
+  line-height: 1.4;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.anime .anime-music-item-del {
+  flex: 0 0 24px;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--a-text-soft);
+  font-size: 16px;
+  line-height: 1;
+  cursor: pointer;
+}
+.anime .anime-music-item-del:hover { color: #fff; background: rgba(240, 80, 120, .75); }
+.anime .anime-music-empty {
+  padding: 7px 4px;
+  color: var(--a-text-soft);
+  font-size: 12px;
+  line-height: 1.7;
+}
+
+/* 添加音乐表单 */
+.anime .anime-music-add-form {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px dashed var(--a-line);
+}
+.anime .anime-music-input {
+  width: 100%;
+  padding: 7px 10px;
+  border: 1px solid var(--a-line);
+  border-radius: 10px;
+  background: var(--a-glass);
+  color: var(--a-text);
+  font-family: var(--a-font);
+  font-size: 12px;
+  line-height: 1.5;
+  outline: none;
+  transition: border-color .2s, box-shadow .2s;
+}
+.anime .anime-music-input::placeholder { color: var(--a-text-soft); opacity: .75; }
+.anime .anime-music-input:focus {
+  border-color: var(--a-line-strong);
+  box-shadow: 0 0 0 3px rgba(255, 130, 185, .15);
+}
+.anime .anime-music-form-tip {
+  margin: 0;
+  color: var(--a-text-soft);
+  font-size: 11px;
+  line-height: 1.55;
+}
+.anime .anime-music-form-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 6px;
+}
+.anime .anime-music-submit,
+.anime .anime-music-cancel {
+  padding: 5px 12px;
+  border-radius: 9px;
+  font-family: var(--a-font);
+  font-size: 12px;
+  line-height: 1.5;
+  cursor: pointer;
+}
+.anime .anime-music-submit {
+  border: 0;
+  background: var(--a-grad);
+  color: #fff;
+  font-weight: 700;
+}
+.anime .anime-music-submit:hover { filter: brightness(1.06); }
+.anime .anime-music-cancel {
+  border: 1px solid var(--a-line);
+  background: transparent;
+  color: var(--a-text-soft);
+}
+.anime .anime-music-cancel:hover { color: var(--a-accent); border-color: var(--a-line-strong); }
+
+@keyframes anime-music-pop {
+  from { opacity: 0; transform: translateY(10px) scale(.96); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes anime-music-spin { to { transform: rotate(360deg); } }
+@keyframes anime-music-pulse {
+  0%, 100% { transform: scale(1); opacity: 1; }
+  50% { transform: scale(1.12); opacity: .78; }
+}
+@keyframes anime-music-eq {
+  0%, 100% { transform: scaleY(.35); }
+  50% { transform: scaleY(1); }
+}
+
+@media (max-width: 1240px) {
+  .anime .anime-music { right: 12px; bottom: 84px; }
+  .anime .anime-music.is-open .anime-music-panel { bottom: 0; }
+}
+@media (max-width: 620px) {
+  .anime .anime-music { right: 10px; bottom: 84px; }
+  .anime .anime-music-fab { width: 46px; height: 46px; }
+  .anime .anime-music-panel { width: min(316px, calc(100vw - 20px)); padding: 12px; bottom: 56px; }
+  .anime .anime-music-list { max-height: 120px; }
+  .anime .anime-music.is-collapsed.is-bili.is-bili-loaded .anime-music-panel { width: 210px; }
+}
+
 /* ---------- 16. 无障碍 / 减弱动效 ---------- */
 @media (prefers-reduced-motion: reduce) {
   .anime *,

@@ -28,6 +28,7 @@
 - **樱花特效**：Canvas 飘落花瓣、鼠标星光、点击花瓣爆开、Konami 彩蛋（↑↑↓↓←→←→BA）
 - **文章页增强**：顶部阅读进度条、字数 / 阅读时长 / 日期 / 标签、自动目录（滚动高亮）、图片点击放大、一键复制链接
 - **标签页美化**：中文标题、标签胶囊、搜索框
+- **音乐盒**：右下角悬浮播放器，支持本地 MP3、音频直链、B 站视频（官方内嵌小窗），可加列表/拖进度/调音量
 - **明暗双主题 + 移动端适配 + 减弱动效支持**（系统开启「减少动态效果」时自动关闭花瓣和动画）
 
 ---
@@ -195,6 +196,42 @@ post: {
   wordsPerMinute: 380
 }
 ```
+
+---
+
+### 10. 音乐盒（本地 MP3 / 音频直链 / B 站视频）
+
+右下角的「♪」小圆按钮（或按钮坞里的「音乐盒」）可以打开播放器。配置在 `config.js` 的 `music` 里：
+
+```js
+music: {
+  enabled: true,
+  title: "音乐盒",
+  defaultVolume: 0.8,     // 0~1
+  showVolume: true,
+  autoplayNext: true,     // 一首播完自动下一首
+  tracks: [
+    { title: "樱花前奏（示例旋律）", artist: "内置示例", src: "anime/music/demo-sakura-prelude.mp3" },
+    // 本地 mp3：把文件放到 static/anime/music/，src 写 anime/music/文件名.mp3
+    // { title: "我的歌", artist: "歌手", src: "anime/music/song.mp3" },
+    // 音频直链：
+    // { title: "网络音乐", artist: "歌手", src: "https://example.com/song.mp3" },
+    // B 站视频：
+    // { title: "B站视频", artist: "UP主", bilibili: "BV1xx411c7mD" }
+  ]
+}
+```
+
+三种来源：
+
+- **本地 mp3**：放到 `static/anime/music/` 下，`src` 写 `anime/music/文件名.mp3`（mp3 / m4a / ogg / wav 都能播）
+- **音频直链**：`src` 写 `https://.../xxx.mp3` 即可
+- **B 站视频**：`bilibili` 写 BV 号或完整视频链接（支持 `?p=2` 分 P）
+  - B 站不提供公开的音频直链，所以这里用**官方内嵌播放器**，播放的是画面 + 声音
+  - 点视频里的 ▶ 播放；点右上角「－」收起时，B 站视频会保留一个小窗继续播放
+- 网页上点「＋」可以临时添加音频直链 / B 站链接，只保存在当前浏览器的 localStorage 里，不会写进仓库
+
+播放进度、音量和上次播放的曲目会自动记住；因为博客是多页面静态站，切换页面时音乐需要重新点播放（会从上次进度继续）。示例旋律是内置的原创合成音，可换成你自己的音乐，或直接从 `tracks` 里删掉。
 
 ---
 

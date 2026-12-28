@@ -8,6 +8,7 @@
  *    · quotes   —— 「抽一句」里的一句话
  *    · mascot   —— 看板娘的名字和台词
  *    · effects  —— 樱花、鼠标星光等特效开关
+ *    · music    —— 音乐盒播放列表（本地 mp3 / 音频直链 / B 站视频）
  *
  *  ⚠ 注意：文件里的中文引号「」只是说明，代码里的字符串请用英文引号。
  * ========================================================================== */
@@ -37,6 +38,7 @@ window.ANIME_CONFIG = {
     actions: [
       { label: "随机逛逛", action: "random", icon: "random", primary: true },
       { label: "抽一句话", action: "quote", icon: "quote" },
+      { label: "音乐盒", action: "music", icon: "music" },
       { label: "GitHub", href: "https://github.com/LazyBigK1ng", icon: "github", blank: true }
     ]
   },
@@ -47,7 +49,7 @@ window.ANIME_CONFIG = {
    *   { label: "文字", action: "动作" }      → 执行动作
    * 可用 action：random(随机文章)、quote(抽一句话)、background(换背景)、
    *              top(回到顶部)、theme(切换昼夜)、mascot(看板娘说话)、
-   *              share(复制当前链接)
+   *              share(复制当前链接)、music(打开/收起音乐盒)
    * 可用 icon  ：home / tag / random / quote / palette / top / github /
    *              rss / link / heart / book / star / music
    * 想加友链？复制一行改掉 label 和 href 即可。
@@ -57,6 +59,7 @@ window.ANIME_CONFIG = {
     { label: "标签云", href: "tag.html", icon: "tag" },
     { label: "随机文章", action: "random", icon: "random" },
     { label: "抽一句话", action: "quote", icon: "quote" },
+    { label: "音乐盒", action: "music", icon: "music" },
     { label: "更换背景", action: "background", icon: "palette" },
     { label: "切换昼夜", action: "theme", icon: "moon" },
     { label: "回到顶部", action: "top", icon: "top" }
@@ -123,6 +126,26 @@ window.ANIME_CONFIG = {
     copyLink: true,      // 复制当前链接
     lightbox: true,      // 点击图片放大
     wordsPerMinute: 380  // 中文阅读速度（字/分钟）
+  },
+
+  /* ---------------- 音乐盒 ----------------
+   * 本地 mp3：把文件放到 static/anime/music/，src 写 anime/music/文件名.mp3
+   * 音频直链：src 写 https://...mp3（mp3/m4a/ogg/wav 等）
+   * B 站视频：bilibili 写 BV 号或完整视频链接（用官方内嵌小窗，播放画面+声音）
+   * 页面右上角「＋」也可以直接粘贴链接临时添加（保存在浏览器本地）
+   * -------------------------------------------------- */
+  music: {
+    enabled: true,
+    title: "音乐盒",
+    defaultVolume: 0.8,     // 默认音量 0~1
+    showVolume: true,       // 是否显示音量条
+    autoplayNext: true,     // 一首播完自动下一首
+    tracks: [
+      { title: "樱花前奏（示例旋律）", artist: "内置示例", src: "anime/music/demo-sakura-prelude.mp3" },
+      // { title: "我的歌", artist: "歌手", src: "anime/music/song.mp3" },
+      // { title: "网络直链", artist: "歌手", src: "https://example.com/song.mp3" },
+      // { title: "B站视频", artist: "UP主", bilibili: "BV1xx411c7mD" }
+    ]
   },
 
   /* 首页每条文章左侧的小图标（按标题自动分配） */

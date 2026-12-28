@@ -140,6 +140,7 @@ window.ANIME_CONFIG = {
     defaultVolume: 0.8,     // 默认音量 0~1
     showVolume: true,       // 是否显示音量条
     autoplayNext: true,     // 一首播完自动下一首
+    autoplay: true,         // 进入页面自动播放（浏览器限制时首次点击后出声）
     tracks: [
       { title: "不闻不问", artist: "罗森涛", src: "anime/music/《不闻不问》-罗森涛-“是我的控制欲 表现得太肆意”_音频.mp3" },
       { title: "空心", artist: "光泽", src: "anime/music/《空心》光泽丨百万级录音棚试听丨【Hi-Res无损】_音频.mp3" },

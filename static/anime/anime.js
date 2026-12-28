@@ -225,17 +225,22 @@
       }
     }
 
-    // 樱花 favicon
-    var fav = doc.createElement('link');
-    fav.setAttribute('rel', 'icon');
-    fav.setAttribute('type', 'image/svg+xml');
-    fav.setAttribute('href', asset('anime/favicon.svg'));
-    doc.head.appendChild(fav);
-
-    var apple = doc.createElement('link');
-    apple.setAttribute('rel', 'apple-touch-icon');
-    apple.setAttribute('href', asset(((CFG.site && CFG.site.avatar) || 'anime/avatar-kurisu.png')));
-    doc.head.appendChild(apple);
+    // 樱花 favicon（局部换页时会重复调用，避免重复插入）
+    if (!doc.querySelector('link[data-anime-favicon]')) {
+      var fav = doc.createElement('link');
+      fav.setAttribute('rel', 'icon');
+      fav.setAttribute('type', 'image/svg+xml');
+      fav.setAttribute('href', asset('anime/favicon.svg'));
+      fav.setAttribute('data-anime-favicon', '1');
+      doc.head.appendChild(fav);
+    }
+    if (!doc.querySelector('link[data-anime-apple]')) {
+      var apple = doc.createElement('link');
+      apple.setAttribute('rel', 'apple-touch-icon');
+      apple.setAttribute('href', asset(((CFG.site && CFG.site.avatar) || 'anime/avatar-kurisu.png')));
+      apple.setAttribute('data-anime-apple', '1');
+      doc.head.appendChild(apple);
+    }
 
     // 给纯图标按钮补上无障碍标签（Gmeek 已带 title）
     [].forEach.call(doc.querySelectorAll('.title-right .btn[title]'), function (b) {
@@ -464,27 +469,40 @@
     if (conf.lightbox !== false) initLightbox(body);
   }
 
-  function initProgress() {
-    var bar = el('div', 'anime-progress');
-    var fill = el('i');
-    bar.appendChild(fill);
-    doc.body.appendChild(bar);
+  var animeProgress = null;
 
-    var ticking = false;
-    function update() {
-      ticking = false;
-      var st = window.pageYOffset || doc.documentElement.scrollTop || 0;
-      var max = (doc.documentElement.scrollHeight - window.innerHeight) || 1;
-      var pct = Math.min(100, Math.max(0, (st / max) * 100));
-      fill.style.width = pct + '%';
+  function initProgress() {
+    if (!animeProgress) {
+      var bar = el('div', 'anime-progress');
+      var fill = el('i');
+      bar.appendChild(fill);
+      doc.body.appendChild(bar);
+
+      var ticking = false;
+      var update = function () {
+        ticking = false;
+        var st = window.pageYOffset || doc.documentElement.scrollTop || 0;
+        var max = (doc.documentElement.scrollHeight - window.innerHeight) || 1;
+        var pct = Math.min(100, Math.max(0, (st / max) * 100));
+        fill.style.width = pct + '%';
+      };
+      window.addEventListener('scroll', function () {
+        if (ticking) return;
+        ticking = true;
+        window.requestAnimationFrame ? window.requestAnimationFrame(update) : setTimeout(update, 60);
+      }, { passive: true });
+      window.addEventListener('resize', update);
+      animeProgress = { bar: bar, fill: fill, update: update };
     }
-    window.addEventListener('scroll', function () {
-      if (ticking) return;
-      ticking = true;
-      window.requestAnimationFrame ? window.requestAnimationFrame(update) : setTimeout(update, 60);
-    }, { passive: true });
-    window.addEventListener('resize', update);
-    update();
+    animeProgress.bar.style.display = '';
+    animeProgress.update();
+  }
+
+  function hideProgress() {
+    if (animeProgress) {
+      animeProgress.bar.style.display = 'none';
+      animeProgress.fill.style.width = '0%';
+    }
   }
 
   function buildPostMeta(body, conf) {
@@ -880,6 +898,78 @@
     var seeking = false, seekTimer = null;
     var lastPosSave = 0;
     var lastVol = 0.8;
+    var autoMuted = false;
+    var autoUnlockBound = false;
+
+    function unlockAutoPlay() {
+      doc.removeEventListener('pointerdown', unlockAutoPlay, true);
+      doc.removeEventListener('keydown', unlockAutoPlay, true);
+      doc.removeEventListener('touchstart', unlockAutoPlay, true);
+      doc.removeEventListener('click', unlockAutoPlay, true);
+      autoUnlockBound = false;
+      if (autoMuted) {
+        audio.muted = false;
+        autoMuted = false;
+        var tEl = doc.querySelector('.anime-toast');
+        if (tEl && /\u81EA\u52A8\u64AD\u653E/.test(tEl.textContent || '')) tEl.classList.remove('show');
+      }
+      if (audio.paused) {
+        try {
+          var up = audio.play();
+          if (up && up.catch) up.catch(function () {});
+        } catch (e) {}
+      }
+    }
+
+    function armAutoPlayUnlock() {
+      if (autoUnlockBound) return;
+      autoUnlockBound = true;
+      doc.addEventListener('pointerdown', unlockAutoPlay, true);
+      doc.addEventListener('keydown', unlockAutoPlay, true);
+      doc.addEventListener('touchstart', unlockAutoPlay, true);
+      doc.addEventListener('click', unlockAutoPlay, true);
+    }
+
+    function onAutoPlayBlocked() {
+      if (autoMuted) return;
+      audio.muted = true;
+      autoMuted = true;
+      armAutoPlayUnlock();
+      try {
+        var mp = audio.play();
+        if (mp && mp.catch) mp.catch(function () {});
+      } catch (e) {}
+      setTimeout(function () {
+        if (autoMuted && audio.paused) {
+          try {
+            var retry = audio.play();
+            if (retry && retry.catch) retry.catch(function () {});
+          } catch (e) {}
+        }
+      }, 900);
+      showToast('\uD83C\uDFB5 \u6D4F\u89C8\u5668\u9650\u5236\u4E86\u81EA\u52A8\u64AD\u653E\uFF0C\u70B9\u4E00\u4E0B\u9875\u9762\u4EFB\u610F\u5904\u5373\u53EF\u51FA\u58F0\uFF5E', 5200);
+    }
+
+    function attemptAutoplay() {
+      if (conf.autoplay === false) return;
+      var t = current >= 0 ? tracks[current] : null;
+      if (!t || t.error) return;
+      if (t.type === 'bili') {
+        loadBili(t);
+        return;
+      }
+      if (!audio.getAttribute('src')) {
+        audio.src = t.src;
+        audio.load();
+      }
+      if (!audio.paused) return;
+      try {
+        var p = audio.play();
+        if (p && p.catch) p.catch(onAutoPlayBlocked);
+      } catch (e) {
+        onAutoPlayBlocked();
+      }
+    }
 
     function persistPos() { sSet(POS_KEY, JSON.stringify(positions)); }
     function savePos(track, time) {
@@ -1456,6 +1546,15 @@
       showToast('\uD83C\uDFB5 \u64AD\u653E\u5931\u8D25\uFF1A' + t.title + '\uFF08\u68C0\u67E5\u94FE\u63A5\u6216\u97F3\u9891\u683C\u5F0F\uFF09');
     });
 
+    audio.addEventListener('canplay', function () {
+      if (autoMuted && audio.paused) {
+        try {
+          var cp = audio.play();
+          if (cp && cp.catch) cp.catch(function () {});
+        } catch (e) {}
+      }
+    });
+
     seek.addEventListener('input', function () {
       var t = current >= 0 ? tracks[current] : null;
       if (!t || t.type !== 'audio' || !isFinite(audio.duration)) return;
@@ -1535,6 +1634,9 @@
       updatePlayBtn();
       updateTimes(0, 0);
     }
+    if (lastIdx >= 0 && conf.autoplay !== false) {
+      setTimeout(attemptAutoplay, 0);
+    }
 
     musicApi = {
       toggle: function () { setOpen(!open); },
@@ -1572,11 +1674,15 @@
       if (!arr.length) throw 0;
       var pick = arr[Math.floor(Math.random() * arr.length)];
       showToast('\uD83C\uDF38 \u5E26\u4F60\u53BB\u770B\u770B\u300A' + (pick.postTitle || '\u4E00\u7BC7\u968F\u7B14') + '\u300B', 1400);
-      setTimeout(function () { location.href = ROOT + pick.postUrl; }, 520);
+      setTimeout(function () {
+        var go = window.__animeNavigate || function (u) { location.href = u; };
+        go(ROOT + pick.postUrl);
+      }, 520);
     }).catch(function () {
+      var go = window.__animeNavigate || function (u) { location.href = u; };
       var links = [].map.call(doc.querySelectorAll('#content .SideNav-item'), function (a) { return a.href; });
-      if (links.length) location.href = links[Math.floor(Math.random() * links.length)];
-      else location.href = ROOT;
+      if (links.length) go(links[Math.floor(Math.random() * links.length)]);
+      else go(ROOT);
     });
   }
 
@@ -1858,6 +1964,443 @@
     });
   }
 
+  /* ------------------------------------------------------------ 局部换页（音乐不中断） */
+  var pjaxCurrentKey = location.pathname + location.search;
+  var pjaxSeq = 0;
+
+  function parseIconListFromHtml(html) {
+    var m = html.match(/var IconList=(\{[\s\S]*?\});/);
+    if (!m) return null;
+    try { return (new Function('return (' + m[1] + ');'))(); } catch (e) { return null; }
+  }
+
+  function detectStartSite() {
+    var scripts = doc.querySelectorAll('script');
+    for (var i = 0; i < scripts.length; i++) {
+      var m = (scripts[i].textContent || '').match(/var startSite=new Date\("([^"]*)"\)/);
+      if (m) { window.__animePjaxStartSite = m[1]; break; }
+    }
+  }
+
+  function detectCommentRepo() {
+    var scripts = doc.querySelectorAll('script');
+    for (var i = 0; i < scripts.length; i++) {
+      var m = (scripts[i].textContent || '').match(/script\.setAttribute\("repo","([^"]+)"\)/);
+      if (m) { window.__animeCommentRepo = m[1]; break; }
+    }
+  }
+
+  function applyGmeekIcons() {
+    var list = window.IconList || {};
+    var map = { pathSearch: 'search', searchSVG: 'search', pathRSS: 'rss', pathHome: 'home', pathIssue: 'github' };
+    for (var id in map) {
+      if (!Object.prototype.hasOwnProperty.call(map, id)) continue;
+      var node = doc.getElementById(id);
+      if (node && list[map[id]]) node.setAttribute('d', list[map[id]]);
+    }
+    [].forEach.call(doc.querySelectorAll('path.svgTop0'), function (p) {
+      if (list.post) p.setAttribute('d', list.post);
+    });
+    [].forEach.call(doc.querySelectorAll('path.svgTop1'), function (p) {
+      if (list.upload) p.setAttribute('d', list.upload);
+      if (p.parentNode) p.parentNode.style.color = 'red';
+    });
+    var ts = doc.getElementById('themeSwitch');
+    if (ts && ts.parentNode) {
+      var mode = themeMode();
+      var key = mode === 'dark' ? 'moon' : mode === 'auto' ? 'sync' : 'sun';
+      if (list[key]) ts.setAttribute('d', list[key]);
+      ts.parentNode.style.color = mode === 'dark' ? '#00f0ff' : mode === 'light' ? '#ff5000' : '';
+    }
+  }
+
+  function initFooter() {
+    var cy = doc.getElementById('copyrightYear');
+    if (cy) cy.textContent = String(new Date().getFullYear());
+    var rd = doc.getElementById('runday');
+    if (rd && window.__animePjaxStartSite) {
+      var start = new Date(window.__animePjaxStartSite);
+      if (!isNaN(start.getTime())) {
+        var diffDay = Math.floor((Date.now() - start.getTime()) / 86400000);
+        rd.textContent = '网站运行 ' + diffDay + ' 天 • ';
+      }
+    }
+  }
+
+  function openCommentsPjax() {
+    var cm = doc.getElementById('comments');
+    var btn = doc.getElementById('cmButton');
+    if (!cm || !btn) return;
+    if (cm.getAttribute('data-anime-loading') === '1') return;
+    cm.setAttribute('data-anime-loading', '1');
+    btn.disabled = true;
+    btn.innerHTML = 'loading<span class="AnimatedEllipsis"></span>';
+
+    var repo = window.__animeCommentRepo || '';
+    if (!repo) {
+      detectCommentRepo();
+      repo = window.__animeCommentRepo || '';
+    }
+    var script = doc.createElement('script');
+    script.setAttribute('src', 'https://utteranc.es/client.js');
+    script.setAttribute('repo', repo || 'LazyBigK1ng/LazyBigK1ng.github.io');
+    script.setAttribute('issue-term', 'title');
+    var theme = localStorage.getItem('meek_theme');
+    if (theme == 'dark') script.setAttribute('theme', 'dark-blue');
+    else if (theme == 'light') script.setAttribute('theme', 'github-light');
+    else script.setAttribute('theme', 'preferred-color-scheme');
+    script.setAttribute('crossorigin', 'anonymous');
+    script.async = true;
+    cm.appendChild(script);
+
+    var tries = 0;
+    var timer = setInterval(function () {
+      tries++;
+      var ut = doc.getElementsByClassName('utterances');
+      if (ut.length == 1 && ut[0].style.height != '') {
+        window.utterancesLoad = 1;
+        clearInterval(timer);
+        var b = doc.getElementById('cmButton');
+        if (b) b.style.display = 'none';
+        console.log('utterances Load OK');
+      } else if (tries > 100) {
+        clearInterval(timer);
+      }
+    }, 200);
+  }
+
+  function initTagRuntime() {
+    var taglabel = doc.getElementById('taglabel');
+    if (!taglabel) return;
+    if (taglabel.children.length > 0) return;
+    if (taglabel.getAttribute('data-anime-tag-init') === '1') return;
+    taglabel.setAttribute('data-anime-tag-init', '1');
+
+    var sideNav = doc.querySelector('#content .SideNav');
+    var notFind = doc.querySelector('.notFind');
+    var titleEl = doc.querySelector('.tagTitle');
+    var searchInput = doc.querySelector('.subnav-search-input');
+    if (!sideNav) return;
+
+    var baseTitle = (doc.title || '').replace(/\s+-\s+Tag\s*$/i, '').trim();
+    var tagList = [], labelsCount = {}, jsonData = null;
+
+    function setClassDisplay(label) {
+      if (!doc.getElementById('taglabel')) return;
+      var lists = doc.getElementsByClassName('lists');
+      if (titleEl) titleEl.innerHTML = 'Tag #' + label;
+      doc.title = label + ' - ' + baseTitle;
+      if (searchInput) searchInput.value = '';
+      if (label == 'All') {
+        for (var i = 0; i < lists.length; i++) lists[i].style.display = 'block';
+        if (notFind) notFind.style.display = 'none';
+      } else if (tagList.indexOf(label) != -1) {
+        for (var j = 0; j < lists.length; j++) lists[j].style.display = 'none';
+        var found = doc.getElementsByClassName(label);
+        for (var k = 0; k < found.length; k++) found[k].style.display = 'block';
+        if (notFind) notFind.style.display = 'none';
+      } else {
+        if (searchInput) searchInput.value = label;
+        searchShow();
+      }
+    }
+
+    function searchShow() {
+      if (!doc.getElementById('taglabel')) return;
+      var lists = doc.getElementsByClassName('lists');
+      var searchInput = doc.querySelector('.subnav-search-input');
+      var q = searchInput ? searchInput.value : '';
+      if (titleEl) titleEl.innerHTML = 'Search #' + q;
+      doc.title = q == '' ? ('Search - ' + baseTitle) : (q + ' - ' + baseTitle);
+      var count = 0;
+      for (var i = 0; i < lists.length; i++) {
+        var t = lists[i].querySelector('.listTitle');
+        var title = t ? t.textContent : '';
+        if (title.toUpperCase().indexOf(q.toUpperCase()) == -1) {
+          lists[i].style.display = 'none';
+        } else {
+          lists[i].style.display = 'block';
+          count++;
+        }
+      }
+      if (count == 0) {
+        if (notFind) {
+          notFind.style.display = 'block';
+          notFind.textContent = 'Not Find "' + q + '"';
+        }
+      } else if (notFind) {
+        notFind.style.display = 'none';
+      }
+      try {
+        if (q) history.replaceState(null, '', '#' + encodeURIComponent(q));
+        else history.replaceState(null, '', location.pathname + location.search);
+      } catch (e) {}
+    }
+
+    function updateShowTag(label) {
+      if (decodeURIComponent((location.hash || '').slice(1)) !== label) {
+        try {
+          history.pushState({ animeTag: label }, '', '#' + encodeURIComponent(label));
+        } catch (e) {
+          location.hash = '#' + label;
+        }
+      }
+      setClassDisplay(label);
+    }
+
+    function applyFromHash() {
+      if (!doc.getElementById('taglabel')) return;
+      var h = '';
+      try { h = decodeURIComponent((location.hash || '').slice(1)); } catch (e) { h = ''; }
+      setClassDisplay(h);
+    }
+
+    window.searchShow = searchShow;
+    window.updateShowTag = updateShowTag;
+    window.setClassDisplay = setClassDisplay;
+    window.__animeTagApplyHash = applyFromHash;
+
+    var searchBtn = doc.querySelector('.subnav-search button');
+    if (searchBtn) {
+      searchBtn.onclick = function (ev) { ev.preventDefault(); searchShow(); };
+    }
+    if (searchInput) {
+      searchInput.addEventListener('keydown', function (ev) {
+        if (ev.key === 'Enter' || ev.keyCode === 13) {
+          ev.preventDefault();
+          searchShow();
+        }
+      });
+    }
+
+    var req = new XMLHttpRequest();
+    req.open('GET', asset('postList.json') + '?t=' + Date.now());
+    req.responseType = 'text';
+    req.onload = function () {
+      if (req.status && req.status >= 400) return;
+      try { jsonData = JSON.parse(req.responseText); } catch (e) { return; }
+      if (!doc.getElementById('taglabel') || doc.getElementById('taglabel') !== taglabel) return;
+
+      var colorDict = jsonData.labelColorDict || {};
+      colorDict['All'] = '#000';
+      labelsCount['All'] = 0;
+      for (var key in jsonData) {
+        if (!Object.prototype.hasOwnProperty.call(jsonData, key) || key === 'labelColorDict') continue;
+        var item = jsonData[key];
+        if (!item || !Array.isArray(item.labels)) continue;
+        labelsCount['All']++;
+        for (var li = 0; li < item.labels.length; li++) {
+          var label = item.labels[li];
+          labelsCount[label] = (labelsCount[label] || 0) + 1;
+        }
+      }
+      var labels = Object.keys(labelsCount).sort(function (a, b) { return labelsCount[b] - labelsCount[a]; });
+      labels.forEach(function (label) {
+        tagList.push(label);
+        var btn = doc.createElement('button');
+        btn.setAttribute('class', 'Label');
+        btn.setAttribute('style', 'background-color:' + colorDict[label] + ';padding:4px;');
+        btn.innerHTML = '&nbsp;&nbsp;' + label + ' ';
+        var num = doc.createElement('span');
+        num.setAttribute('class', 'Counter');
+        num.innerHTML = labelsCount[label];
+        btn.appendChild(num);
+        btn.setAttribute('onclick', 'javascript:updateShowTag(' + JSON.stringify(label) + ');');
+        taglabel.appendChild(btn);
+      });
+      sideNav.classList.add('border');
+      for (var k in jsonData) {
+        if (!Object.prototype.hasOwnProperty.call(jsonData, k) || k === 'labelColorDict') continue;
+        var post = jsonData[k];
+        if (!post || !Array.isArray(post.labels)) continue;
+        var wrap = doc.createElement('div');
+        wrap.setAttribute('class', 'lists ' + post.labels.join(' '));
+        var item = doc.createElement('a');
+        item.setAttribute('class', 'SideNav-item d-flex flex-items-center flex-justify-between');
+        item.setAttribute('href', post.postUrl);
+        var center = doc.createElement('div');
+        center.setAttribute('class', 'd-flex flex-items-center');
+        var svg = doc.createElementNS('http://www.w3.org/2000/svg', 'svg');
+        svg.setAttribute('class', 'SideNav-icon octicon');
+        svg.setAttribute('style', 'width:16px;height:16px');
+        var path = doc.createElementNS('http://www.w3.org/2000/svg', 'path');
+        path.setAttribute('d', (window.IconList && window.IconList.post) || '');
+        svg.appendChild(path);
+        center.appendChild(svg);
+        var title = doc.createElement('span');
+        title.setAttribute('class', 'listTitle');
+        title.textContent = post.postTitle;
+        center.appendChild(title);
+        var listLabels = doc.createElement('div');
+        listLabels.setAttribute('class', 'listLabels');
+        for (var lj = 0; lj < post.labels.length; lj++) {
+          var lab = post.labels[lj];
+          var ln = doc.createElement('span');
+          ln.setAttribute('class', 'Label LabelName');
+          ln.setAttribute('style', 'background-color:' + (colorDict[lab] || '#666'));
+          ln.textContent = lab;
+          listLabels.appendChild(ln);
+        }
+        var lt = doc.createElement('span');
+        lt.setAttribute('class', 'Label LabelTime');
+        lt.setAttribute('style', 'background-color:' + (post.dateLabelColor || '#666'));
+        lt.textContent = post.createdDate || '';
+        listLabels.appendChild(lt);
+        item.appendChild(center);
+        item.appendChild(listLabels);
+        wrap.appendChild(item);
+        sideNav.appendChild(wrap);
+      }
+      applyFromHash();
+    };
+    req.onerror = function () {};
+    req.send();
+  }
+
+  function navigateViaPjax(html, url, push) {
+    var newDoc = new DOMParser().parseFromString(html, 'text/html');
+    var nh = newDoc.getElementById('header');
+    var nc = newDoc.getElementById('content');
+    var nf = newDoc.getElementById('footer');
+    var ch = doc.getElementById('header');
+    var cc = doc.getElementById('content');
+    var cf = doc.getElementById('footer');
+    if (!nh || !nc || !ch || !cc) { location.href = url; return; }
+
+    if (push) {
+      try { history.pushState({ animePjax: true }, '', url); } catch (e) {}
+    }
+    pjaxCurrentKey = location.pathname + location.search;
+
+    var icons = parseIconListFromHtml(html);
+    if (icons) window.IconList = icons;
+    var rm = html.match(/script\.setAttribute\("repo","([^"]+)"\)/);
+    if (rm) window.__animeCommentRepo = rm[1];
+    var sm = html.match(/var startSite=new Date\("([^"]*)"\)/);
+    if (sm) window.__animePjaxStartSite = sm[1];
+
+    // 同步页面级 <style>（Gmeek 的文章/标签/首页样式不同）
+    [].forEach.call(doc.head.querySelectorAll('style'), function (s) { if (s.parentNode) s.parentNode.removeChild(s); });
+    [].forEach.call(newDoc.head.querySelectorAll('style'), function (s) { doc.head.appendChild(doc.importNode(s, true)); });
+    [].forEach.call(newDoc.head.querySelectorAll('link[rel="stylesheet"]'), function (l) {
+      var href = l.getAttribute('href');
+      if (!href) return;
+      var exists = false;
+      [].forEach.call(doc.head.querySelectorAll('link[rel="stylesheet"]'), function (cl) {
+        if (cl.getAttribute('href') === href) exists = true;
+      });
+      if (!exists) doc.head.appendChild(doc.importNode(l, true));
+    });
+    var nd = newDoc.querySelector('meta[name="description"]');
+    var cd = doc.querySelector('meta[name="description"]');
+    if (nd && cd) cd.setAttribute('content', nd.getAttribute('content') || '');
+    if (newDoc.title) doc.title = newDoc.title;
+
+    var lb = doc.querySelector('.anime-lightbox');
+    if (lb) lb.remove();
+    doc.body.style.overflow = '';
+    hideProgress();
+    window.__animeTagApplyHash = null;
+
+    function prep(node) {
+      var n = doc.importNode(node, true);
+      [].forEach.call(n.querySelectorAll('script'), function (s) {
+        if (s.parentNode) s.parentNode.removeChild(s);
+      });
+      return n;
+    }
+    ch.parentNode.replaceChild(prep(nh), ch);
+    cc.parentNode.replaceChild(prep(nc), cc);
+    if (nf && cf) cf.parentNode.replaceChild(prep(nf), cf);
+    if (window.utterancesLoad !== undefined) window.utterancesLoad = 0;
+
+    // 关掉平滑滚动后再瞬间回到顶部
+    var prevSB = doc.documentElement.style.scrollBehavior;
+    doc.documentElement.style.scrollBehavior = 'auto';
+    window.scrollTo(0, 0);
+    doc.documentElement.style.scrollBehavior = prevSB;
+
+    enhanceHeader();
+    enhanceIndex();
+    enhanceTag();
+    enhancePost();
+    initTagRuntime();
+    initFooter();
+    applyGmeekIcons();
+
+    var targetHash = '';
+    try { targetHash = new URL(url, location.href).hash; } catch (e) {}
+    if (targetHash && !doc.getElementById('taglabel')) {
+      try {
+        var target = doc.getElementById(decodeURIComponent(targetHash.slice(1)));
+        if (target && target.scrollIntoView) target.scrollIntoView();
+      } catch (e) {}
+    }
+  }
+
+  function pjaxLoad(url, push) {
+    var target;
+    try { target = new URL(url, location.href); } catch (e) { location.href = url; return; }
+    var seq = ++pjaxSeq;
+    fetch(target.href, { credentials: 'same-origin', cache: 'no-cache' })
+      .then(function (r) {
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        return r.text();
+      })
+      .then(function (html) {
+        if (seq !== pjaxSeq) return;
+        navigateViaPjax(html, target.href, push);
+      })
+      .catch(function () {
+        if (seq === pjaxSeq) location.href = target.href;
+      });
+  }
+
+  function preparePjax() {
+    detectStartSite();
+    detectCommentRepo();
+    if (!window.openComments) window.openComments = openCommentsPjax;
+    window.__animeNavigate = function (url) { pjaxLoad(url, true); };
+
+    doc.addEventListener('click', function (ev) {
+      if (ev.defaultPrevented) return;
+      if (ev.button != null && ev.button !== 0) return;
+      if (ev.metaKey || ev.ctrlKey || ev.shiftKey || ev.altKey) return;
+      var a = ev.target && ev.target.closest ? ev.target.closest('a[href]') : null;
+      if (!a) return;
+      if (a.hasAttribute('download') || a.hasAttribute('data-no-pjax')) return;
+      var tgt = a.getAttribute('target');
+      if (tgt && tgt !== '_self') return;
+      var raw = a.getAttribute('href');
+      if (!raw || /^#/.test(raw) || /^(javascript|mailto|tel):/i.test(raw)) return;
+      var u;
+      try { u = new URL(a.href, location.href); } catch (e) { return; }
+      if (u.origin !== location.origin) return;
+      var p = u.pathname;
+      var rootNoSlash = ROOT.replace(/\/$/, '');
+      var isHtml = /\.html?$/i.test(p) || p === '/' || p === rootNoSlash || p === rootNoSlash + '/' || /\/$/.test(p);
+      if (!isHtml) return;
+      var same = (u.pathname + u.search === location.pathname + location.search);
+      if (same && u.hash) return;
+      ev.preventDefault();
+      pjaxLoad(u.href, !same);
+    });
+
+    window.addEventListener('popstate', function () {
+      var u;
+      try { u = new URL(location.href); } catch (e) { return; }
+      if (u.pathname + u.search === pjaxCurrentKey) {
+        if (window.__animeTagApplyHash) window.__animeTagApplyHash();
+        return;
+      }
+      pjaxLoad(location.href, false);
+    });
+
+    window.addEventListener('hashchange', function () {
+      if (window.__animeTagApplyHash) window.__animeTagApplyHash();
+    });
+  }
+
   /* ------------------------------------------------------------------ 启动 */
   var booted = false;
 
@@ -1881,6 +2424,7 @@
     initCursor();
     initClickBurst();
     initEasterEgg();
+    preparePjax();
   }
 
   if (doc.readyState === 'loading') {
